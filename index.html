@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Performance Predictor</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            body: ['"DM Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0f110f;
+      --bg-raised: #181a18;
+      --bg-card: #1e211e;
+      --fg: #e8ece8;
+      --fg-muted: #8a918a;
+      --accent: #c8f542;
+      --accent-dim: rgba(200, 245, 66, 0.12);
+      --accent-hover: #d9ff6b;
+      --danger: #f5424e;
+      --danger-dim: rgba(245, 66, 78, 0.12);
+      --border: #2a2d2a;
+      --success: #42f5a7;
+      --warning: #f5c842;
+      --grade-a: #c8f542;
+      --grade-b: #42f5a7;
+      --grade-c: #f5c842;
+      --grade-d: #f5424e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'DM Sans', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background atmosphere */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -30%;
+      left: -10%;
+      width: 60%;
+      height: 60%;
+      background: radial-gradient(circle, rgba(200,245,66,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -20%;
+      right: -10%;
+      width: 50%;
+      height: 50%;
+      background: radial-gradient(circle, rgba(66,245,167,0.04) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--fg-muted); }
+
+    /* Navigation pills */
+    .nav-pill {
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--fg-muted);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-pill:hover {
+      background: var(--accent-dim);
+      color: var(--fg);
+    }
+    .nav-pill.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      transition: border-color 0.3s ease;
+    }
+    .card:hover {
+      border-color: rgba(200,245,66,0.2);
+    }
+
+    /* Inputs */
+    .input-field {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--fg);
+      font-size: 15px;
+      font-family: 'DM Sans', sans-serif;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      outline: none;
+    }
+    .input-field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    .input-field::placeholder {
+      color: var(--fg-muted);
+      opacity: 0.6;
+    }
+    .input-field.error {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px var(--danger-dim);
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(200,245,66,0.2);
+    }
+    .btn-secondary:hover {
+      background: rgba(200,245,66,0.18);
+    }
+
+    .btn-danger {
+      background: var(--danger-dim);
+      color: var(--danger);
+      border: 1px solid rgba(245,66,78,0.2);
+    }
+    .btn-danger:hover {
+      background: rgba(245,66,78,0.2);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--fg-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover {
+      background: var(--bg-raised);
+      color: var(--fg);
+    }
+
+    /* Table */
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 14px;
+    }
+    .data-table thead th {
+      background: var(--bg-raised);
+      color: var(--fg-muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .data-table thead th:first-child { border-radius: 10px 0 0 0; }
+    .data-table thead th:last-child { border-radius: 0 10px 0 0; }
+
+    .data-table tbody tr {
+      transition: background 0.15s ease;
+    }
+    .data-table tbody tr:hover {
+      background: rgba(200,245,66,0.03);
+    }
+    .data-table tbody td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--fg);
+    }
+
+    /* Grade badges */
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .grade-a { background: rgba(200,245,66,0.15); color: var(--grade-a); }
+    .grade-b { background: rgba(66,245,167,0.15); color: var(--grade-b); }
+    .grade-c { background: rgba(245,200,66,0.15); color: var(--grade-c); }
+    .grade-d { background: rgba(245,66,78,0.15); color: var(--grade-d); }
+
+    /* Stat card */
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      transition: all 0.3s ease;
+    }
+    .stat-card:hover {
+      border-color: rgba(200,245,66,0.25);
+      transform: translateY(-2px);
+    }
+
+    /* Toast notification */
+    .toast-container {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast {
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn 0.35s ease forwards;
+      min-width: 280px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    }
+    .toast.success {
+      background: #1a2e22;
+      border: 1px solid rgba(66,245,167,0.3);
+      color: var(--success);
+    }
+    .toast.error {
+      background: #2e1a1a;
+      border: 1px solid rgba(245,66,78,0.3);
+      color: var(--danger);
+    }
+    .toast.info {
+      background: #1a2a1a;
+      border: 1px solid rgba(200,245,66,0.3);
+      color: var(--accent);
+    }
+    .toast.removing { animation: toastOut 0.3s ease forwards; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(60px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateX(0); }
+      to { opacity: 0; transform: translateX(60px); }
+    }
+
+    /* Section transitions */
+    .section-panel {
+      display: none;
+      animation: fadeUp 0.35s ease forwards;
+    }
+    .section-panel.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Chart containers */
+    .chart-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    /* Modal overlay */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.2s ease;
+    }
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 460px;
+      width: 90%;
+      animation: scaleIn 0.25s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+
+    /* Prediction result hero */
+    .prediction-hero {
+      background: linear-gradient(135deg, rgba(200,245,66,0.08) 0%, rgba(66,245,167,0.05) 100%);
+      border: 1px solid rgba(200,245,66,0.15);
+      border-radius: 20px;
+      padding: 36px;
+      text-align: center;
+    }
+    .prediction-score {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 72px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--accent);
+    }
+
+    /* Formula breakdown */
+    .formula-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .formula-line:last-child { border-bottom: none; }
+
+    /* Floating label */
+    .field-group { position: relative; margin-bottom: 20px; }
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--fg-muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    .field-error {
+      font-size: 12px;
+      color: var(--danger);
+      margin-top: 6px;
+      display: none;
+    }
+    .field-error.show { display: block; }
+
+    /* Table wrapper for scroll */
+    .table-wrap {
+      max-height: 520px;
+      overflow-y: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    /* Action buttons in table */
+    .action-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-raised);
+      color: var(--fg-muted);
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .action-btn.del:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Search highlight */
+    .highlight-row {
+      background: rgba(200,245,66,0.06) !important;
+    }
+
+    /* Responsive nav scroll */
+    .nav-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .nav-scroll::-webkit-scrollbar { height: 0; }
+
+    /* Progress bar for grade distribution */
+    .grade-bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-raised);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .grade-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.6s ease;
+    }
+
+    @media (max-width: 768px) {
+      .prediction-score { font-size: 52px; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Delete confirmation modal (hidden by default) -->
+  <div id="deleteModal" style="display:none;"></div>
+
+  <!-- Main wrapper -->
+  <div class="relative z-10 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="border-b" style="border-color:var(--border); background:rgba(15,17,15,0.85); backdrop-filter:blur(12px); position:sticky; top:0; z-index:50;">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div style="width:36px;height:36px;background:var(--accent);border-radius:10px;" class="flex items-center justify-center">
+            <i data-lucide="graduation-cap" style="width:20px;height:20px;color:var(--bg);"></i>
+          </div>
+          <div>
+            <h1 class="font-display text-lg font-bold leading-tight" style="color:var(--fg);">Student Performance Predictor</h1>
+            <p class="text-xs" style="color:var(--fg-muted);">Formula-based prediction using Python logic in the browser</p>
+          </div>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 text-xs" style="color:var(--fg-muted);">
+          <i data-lucide="database" style="width:14px;height:14px;"></i>
+          <span id="headerCount">0 records</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="border-b" style="border-color:var(--border); background:var(--bg-raised);">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+        <div class="nav-scroll">
+          <button class="nav-pill active" onclick="switchSection('add')" data-section="add">
+            <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+            <span class="hidden sm:inline">Add Student</span>
+            <span class="sm:hidden">Add</span>
+          </button>
+          <button class="nav-pill" onclick="switchSection('view')" data-section="view">
+            <i data-lucide="table-2" style="width:16px;height:16px;"></i>
+            <span class="hidden sm:inline">View All</span>
+            <span class="sm:hidden">View</span>
+          </button>
+          <button class="nav-pill" onclick="switchSection('search')" data-section="search">
+            <i data-lucide="search" style="width:16px;height:16px;"></i>
+            <span class="hidden sm:inline">Search</span>
+            <span class="sm:hidden">Find</span>
+          </button>
+          <button class="nav-pill" onclick="switchSection('predict')" data-section="predict">
+            <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
+            <span class="hidden sm:inline">Predict</span>
+            <span class="sm:hidden">Predict</span>
+          </button>
+          <button class="nav-pill" onclick="switchSection('charts')" data-section="charts">
+            <i data-lucide="bar-chart-3" style="width:16px;height:16px;"></i>
+            <span class="hidden sm:inline">Charts</span>
+            <span class="sm:hidden">Charts</span>
+          </button>
+          <button class="nav-pill" onclick="switchSection('stats')" data-section="stats">
+            <i data-lucide="pie-chart" style="width:16px;height:16px;"></i>
+            <span class="hidden sm:inline">Statistics</span>
+            <span class="sm:hidden">Stats</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main content area -->
+    <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 py-8 w-full">
+
+      <!-- ==================== ADD STUDENT ==================== -->
+      <section id="section-add" class="section-panel active">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+          <!-- Form -->
+          <div class="lg:col-span-3">
+            <div class="card">
+              <h2 class="font-display text-xl font-bold mb-1" style="color:var(--fg);">Add New Student</h2>
+              <p class="text-sm mb-6" style="color:var(--fg-muted);">Enter student details below. Predicted marks are calculated automatically.</p>
+
+              <form id="addForm" onsubmit="return handleAddStudent(event)" novalidate>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5">
+                  <div class="field-group sm:col-span-2">
+                    <label class="field-label">Student Name</label>
+                    <input type="text" id="addName" class="input-field" placeholder="e.g. Ravi Teja" autocomplete="off" />
+                    <div class="field-error" id="addNameErr">Name cannot be empty</div>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Study Hours per Day (0 – 20)</label>
+                    <input type="number" id="addHours" class="input-field" placeholder="e.g. 7" min="0" max="20" step="0.1" />
+                    <div class="field-error" id="addHoursErr">Enter a value between 0 and 20</div>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Attendance Percentage (0 – 100)</label>
+                    <input type="number" id="addAttendance" class="input-field" placeholder="e.g. 85" min="0" max="100" step="0.1" />
+                    <div class="field-error" id="addAttendanceErr">Enter a value between 0 and 100</div>
+                  </div>
+                  <div class="field-group sm:col-span-2">
+                    <label class="field-label">Previous Exam Marks (0 – 100)</label>
+                    <input type="number" id="addPrevMarks" class="input-field" placeholder="e.g. 76" min="0" max="100" step="0.1" />
+                    <div class="field-error" id="addPrevMarksErr">Enter a value between 0 and 100</div>
+                  </div>
+                </div>
+                <div class="flex gap-3 mt-2">
+                  <button type="submit" class="btn btn-primary">
+                    <i data-lucide="plus" style="width:16px;height:16px;"></i>
+                    Add Student
+                  </button>
+                  <button type="button" class="btn btn-ghost" onclick="clearAddForm()">Clear</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Quick reference -->
+          <div class="lg:col-span-2">
+            <div class="card mb-5">
+              <h3 class="font-display text-sm font-bold mb-3" style="color:var(--fg-muted); letter-spacing:0.05em; text-transform:uppercase;">Prediction Formula</h3>
+              <div style="background:var(--bg); border-radius:12px; padding:18px; font-family:'Space Grotesk',sans-serif; font-size:14px; color:var(--accent); line-height:1.8;">
+                P = (H &times; 5) + (A &times; 0.3) + (M &times; 0.5)
+              </div>
+              <div class="mt-4 space-y-2 text-sm" style="color:var(--fg-muted);">
+                <div class="flex justify-between"><span>H = Study Hours</span><span style="color:var(--fg);">Weight: 5</span></div>
+                <div class="flex justify-between"><span>A = Attendance %</span><span style="color:var(--fg);">Weight: 0.3</span></div>
+                <div class="flex justify-between"><span>M = Previous Marks</span><span style="color:var(--fg);">Weight: 0.5</span></div>
+                <div class="flex justify-between pt-2" style="border-top:1px solid var(--border);"><span>Max cap</span><span style="color:var(--accent);">100</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3 class="font-display text-sm font-bold mb-3" style="color:var(--fg-muted); letter-spacing:0.05em; text-transform:uppercase;">Grade Rules</h3>
+              <div class="space-y-3">
+                <div class="flex items-center gap-3">
+                  <span class="grade-badge grade-a">A</span>
+                  <span class="text-sm" style="color:var(--fg-muted);">90 – 100 &middot; Excellent</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="grade-badge grade-b">B</span>
+                  <span class="text-sm" style="color:var(--fg-muted);">75 – 89 &middot; Very Good</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="grade-badge grade-c">C</span>
+                  <span class="text-sm" style="color:var(--fg-muted);">60 – 74 &middot; Good</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="grade-badge grade-d">D</span>
+                  <span class="text-sm" style="color:var(--fg-muted);">Below 60 &middot; Needs Improvement</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW ALL ==================== -->
+      <section id="section-view" class="section-panel">
+        <div class="card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div>
+              <h2 class="font-display text-xl font-bold" style="color:var(--fg);">All Student Records</h2>
+              <p class="text-sm" style="color:var(--fg-muted);">Complete list with predicted marks and grades</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="relative">
+                <i data-lucide="filter" style="width:14px;height:14px; position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--fg-muted);"></i>
+                <select id="viewFilter" onchange="renderViewTable()" class="input-field" style="padding-left:34px; width:auto; min-width:150px; font-size:13px;">
+                  <option value="all">All Grades</option>
+                  <option value="A">Grade A</option>
+                  <option value="B">Grade B</option>
+                  <option value="C">Grade C</option>
+                  <option value="D">Grade D</option>
+                </select>
+              </div>
+              <button class="btn btn-secondary" onclick="exportCSV()" style="font-size:13px; padding:10px 16px;">
+                <i data-lucide="download" style="width:14px;height:14px;"></i>
+                Export
+              </button>
+            </div>
+          </div>
+          <div class="table-wrap" id="viewTableWrap">
+            <!-- Table rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SEARCH ==================== -->
+      <section id="section-search" class="section-panel">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div class="lg:col-span-1">
+            <div class="card">
+              <h2 class="font-display text-xl font-bold mb-1" style="color:var(--fg);">Search Student</h2>
+              <p class="text-sm mb-5" style="color:var(--fg-muted);">Find a student by their ID</p>
+              <div class="field-group">
+                <label class="field-label">Student ID</label>
+                <input type="number" id="searchId" class="input-field" placeholder="e.g. 105" />
+                <div class="field-error" id="searchIdErr">Enter a valid numeric ID</div>
+              </div>
+              <button class="btn btn-primary w-full" onclick="handleSearch()">
+                <i data-lucide="search" style="width:16px;height:16px;"></i>
+                Search
+              </button>
+            </div>
+          </div>
+          <div class="lg:col-span-2">
+            <div id="searchResult">
+              <div class="card flex flex-col items-center justify-center py-16" style="border-style:dashed;">
+                <i data-lucide="user-search" style="width:48px;height:48px;color:var(--fg-muted); opacity:0.4;"></i>
+                <p class="mt-4 text-sm" style="color:var(--fg-muted);">Enter a Student ID and click Search</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PREDICT ==================== -->
+      <section id="section-predict" class="section-panel">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+          <div class="lg:col-span-2">
+            <div class="card">
+              <h2 class="font-display text-xl font-bold mb-1" style="color:var(--fg);">Quick Prediction</h2>
+              <p class="text-sm mb-6" style="color:var(--fg-muted);">Enter values to see predicted marks instantly. Nothing is saved.</p>
+
+              <div class="field-group">
+                <label class="field-label">Study Hours per Day</label>
+                <input type="range" id="predHours" min="0" max="20" step="0.5" value="6" oninput="updatePredSlider('Hours', this.value)" style="width:100%; accent-color:var(--accent);" />
+                <div class="flex justify-between text-xs mt-1" style="color:var(--fg-muted);"><span>0</span><span id="predHoursVal" style="color:var(--accent); font-weight:700;">6</span><span>20</span></div>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Attendance Percentage</label>
+                <input type="range" id="predAttendance" min="0" max="100" step="1" value="80" oninput="updatePredSlider('Attendance', this.value)" style="width:100%; accent-color:var(--accent);" />
+                <div class="flex justify-between text-xs mt-1" style="color:var(--fg-muted);"><span>0</span><span id="predAttendanceVal" style="color:var(--accent); font-weight:700;">80</span><span>100</span></div>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Previous Exam Marks</label>
+                <input type="range" id="predPrevMarks" min="0" max="100" step="1" value="70" oninput="updatePredSlider('PrevMarks', this.value)" style="width:100%; accent-color:var(--accent);" />
+                <div class="flex justify-between text-xs mt-1" style="color:var(--fg-muted);"><span>0</span><span id="predPrevMarksVal" style="color:var(--accent); font-weight:700;">70</span><span>100</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-3">
+            <div id="predictOutput">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CHARTS ==================== -->
+      <section id="section-charts" class="section-panel">
+        <div class="mb-6">
+          <h2 class="font-display text-xl font-bold" style="color:var(--fg);">Data Visualization</h2>
+          <p class="text-sm" style="color:var(--fg-muted);">Scatter plots showing the relationship between each input factor and predicted marks</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="chart-box">
+            <h3 class="font-display text-sm font-bold mb-4" style="color:var(--fg-muted);">Study Hours vs Predicted Marks</h3>
+            <canvas id="chart1"></canvas>
+          </div>
+          <div class="chart-box">
+            <h3 class="font-display text-sm font-bold mb-4" style="color:var(--fg-muted);">Attendance vs Predicted Marks</h3>
+            <canvas id="chart2"></canvas>
+          </div>
+          <div class="chart-box">
+            <h3 class="font-display text-sm font-bold mb-4" style="color:var(--fg-muted);">Previous Marks vs Predicted Marks</h3>
+            <canvas id="chart3"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STATISTICS ==================== -->
+      <section id="section-stats" class="section-panel">
+        <div class="mb-6">
+          <h2 class="font-display text-xl font-bold" style="color:var(--fg);">Statistics Dashboard</h2>
+          <p class="text-sm" style="color:var(--fg-muted);">Summary metrics and grade distribution across all students</p>
+        </div>
+
+        <!-- Stat cards row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8" id="statCards">
+          <!-- Filled by JS -->
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Grade distribution -->
+          <div class="card">
+            <h3 class="font-display text-sm font-bold mb-5" style="color:var(--fg-muted); letter-spacing:0.05em; text-transform:uppercase;">Grade Distribution</h3>
+            <div id="gradeDistribution" class="space-y-5">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+
+          <!-- Top & Bottom performers -->
+          <div class="card">
+            <h3 class="font-display text-sm font-bold mb-5" style="color:var(--fg-muted); letter-spacing:0.05em; text-transform:uppercase;">Top 5 Performers</h3>
+            <div id="topPerformers" class="space-y-3">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t py-6 text-center text-xs" style="border-color:var(--border); color:var(--fg-muted);">
+      Student Performance Predictor &mdash; Built with Python logic, rendered in the browser
+    </footer>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // ============================================================
+    // DATASET: 100 student records (same as student_data.csv)
+    // ============================================================
+    let students = [
+      {Student_ID:101,Name:"Aarav Sharma",Study_Hours:8,Attendance:92,Previous_Marks:78,Predicted_Marks:100},
+      {Student_ID:102,Name:"Priya Patel",Study_Hours:6,Attendance:85,Previous_Marks:72,Predicted_Marks:86.5},
+      {Student_ID:103,Name:"Rohan Mehta",Study_Hours:9,Attendance:95,Previous_Marks:88,Predicted_Marks:100},
+      {Student_ID:104,Name:"Ananya Singh",Study_Hours:5,Attendance:70,Previous_Marks:65,Predicted_Marks:65.5},
+      {Student_ID:105,Name:"Vikram Joshi",Study_Hours:7,Attendance:88,Previous_Marks:80,Predicted_Marks:94.4},
+      {Student_ID:106,Name:"Sneha Reddy",Study_Hours:4,Attendance:60,Previous_Marks:55,Predicted_Marks:48.5},
+      {Student_ID:107,Name:"Arjun Kumar",Study_Hours:10,Attendance:98,Previous_Marks:92,Predicted_Marks:100},
+      {Student_ID:108,Name:"Kavya Nair",Study_Hours:3,Attendance:55,Previous_Marks:50,Predicted_Marks:40.5},
+      {Student_ID:109,Name:"Rahul Gupta",Study_Hours:8,Attendance:90,Previous_Marks:75,Predicted_Marks:100},
+      {Student_ID:110,Name:"Divya Iyer",Study_Hours:6,Attendance:78,Previous_Marks:68,Predicted_Marks:78.4},
+      {Student_ID:111,Name:"Amit Verma",Study_Hours:7,Attendance:82,Previous_Marks:70,Predicted_Marks:86.6},
+      {Student_ID:112,Name:"Pooja Das",Study_Hours:5,Attendance:65,Previous_Marks:60,Predicted_Marks:59.5},
+      {Student_ID:113,Name:"Karthik Rao",Study_Hours:9,Attendance:93,Previous_Marks:85,Predicted_Marks:100},
+      {Student_ID:114,Name:"Meera Pillai",Study_Hours:2,Attendance:50,Previous_Marks:45,Predicted_Marks:32.5},
+      {Student_ID:115,Name:"Suresh Menon",Study_Hours:8,Attendance:91,Previous_Marks:82,Predicted_Marks:100},
+      {Student_ID:116,Name:"Lakshmi Hegde",Study_Hours:6,Attendance:80,Previous_Marks:73,Predicted_Marks:81.9},
+      {Student_ID:117,Name:"Nikhil Chauhan",Study_Hours:4,Attendance:62,Previous_Marks:58,Predicted_Marks:50.6},
+      {Student_ID:118,Name:"Ritu Agarwal",Study_Hours:7,Attendance:86,Previous_Marks:77,Predicted_Marks:91.1},
+      {Student_ID:119,Name:"Sanjay Dubey",Study_Hours:3,Attendance:52,Previous_Marks:48,Predicted_Marks:36.6},
+      {Student_ID:120,Name:"Anita Kumari",Study_Hours:10,Attendance:96,Previous_Marks:90,Predicted_Marks:100},
+      {Student_ID:121,Name:"Manish Tiwari",Study_Hours:5,Attendance:72,Previous_Marks:66,Predicted_Marks:67.8},
+      {Student_ID:122,Name:"Sunita Bose",Study_Hours:8,Attendance:89,Previous_Marks:81,Predicted_Marks:100},
+      {Student_ID:123,Name:"Rajesh Pillai",Study_Hours:6,Attendance:76,Previous_Marks:70,Predicted_Marks:78.8},
+      {Student_ID:124,Name:"Neeta Shah",Study_Hours:4,Attendance:58,Previous_Marks:52,Predicted_Marks:43.6},
+      {Student_ID:125,Name:"Arun Kulkarni",Study_Hours:9,Attendance:94,Previous_Marks:87,Predicted_Marks:100},
+      {Student_ID:126,Name:"Geeta Ranganathan",Study_Hours:7,Attendance:84,Previous_Marks:76,Predicted_Marks:90.2},
+      {Student_ID:127,Name:"Suresh Babu",Study_Hours:3,Attendance:48,Previous_Marks:42,Predicted_Marks:31.4},
+      {Student_ID:128,Name:"Kavitha Menon",Study_Hours:8,Attendance:92,Previous_Marks:83,Predicted_Marks:100},
+      {Student_ID:129,Name:"Mohan Reddy",Study_Hours:5,Attendance:68,Previous_Marks:63,Predicted_Marks:62.9},
+      {Student_ID:130,Name:"Uma Devi",Study_Hours:6,Attendance:79,Previous_Marks:71,Predicted_Marks:80.7},
+      {Student_ID:131,Name:"Harish Nair",Study_Hours:10,Attendance:97,Previous_Marks:91,Predicted_Marks:100},
+      {Student_ID:132,Name:"Latha Iyer",Study_Hours:4,Attendance:56,Previous_Marks:54,Predicted_Marks:44.8},
+      {Student_ID:133,Name:"Ganesh Kumar",Study_Hours:7,Attendance:87,Previous_Marks:78,Predicted_Marks:91.1},
+      {Student_ID:134,Name:"Saroja Verma",Study_Hours:2,Attendance:45,Previous_Marks:40,Predicted_Marks:26.5},
+      {Student_ID:135,Name:"Prakash Rao",Study_Hours:8,Attendance:90,Previous_Marks:80,Predicted_Marks:100},
+      {Student_ID:136,Name:"Bharati Patel",Study_Hours:6,Attendance:77,Previous_Marks:69,Predicted_Marks:79.1},
+      {Student_ID:137,Name:"Ramesh Gupta",Study_Hours:5,Attendance:64,Previous_Marks:59,Predicted_Marks:57.7},
+      {Student_ID:138,Name:"Yamini Reddy",Study_Hours:9,Attendance:95,Previous_Marks:86,Predicted_Marks:100},
+      {Student_ID:139,Name:"Srinivas Das",Study_Hours:3,Attendance:53,Previous_Marks:47,Predicted_Marks:37.4},
+      {Student_ID:140,Name:"Padma Sharma",Study_Hours:7,Attendance:85,Previous_Marks:75,Predicted_Marks:89.5},
+      {Student_ID:141,Name:"Murali Joshi",Study_Hours:4,Attendance:61,Previous_Marks:57,Predicted_Marks:49.7},
+      {Student_ID:142,Name:"Kamala Mehta",Study_Hours:8,Attendance:93,Previous_Marks:84,Predicted_Marks:100},
+      {Student_ID:143,Name:"Venkat Rao",Study_Hours:6,Attendance:81,Previous_Marks:72,Predicted_Marks:82.3},
+      {Student_ID:144,Name:"Hema Nair",Study_Hours:10,Attendance:99,Previous_Marks:93,Predicted_Marks:100},
+      {Student_ID:145,Name:"Ravi Kumar",Study_Hours:5,Attendance:67,Previous_Marks:62,Predicted_Marks:62.1},
+      {Student_ID:146,Name:"Savitri Devi",Study_Hours:3,Attendance:51,Previous_Marks:46,Predicted_Marks:35.3},
+      {Student_ID:147,Name:"Sridhar Chauhan",Study_Hours:9,Attendance:96,Previous_Marks:89,Predicted_Marks:100},
+      {Student_ID:148,Name:"Indira Hegde",Study_Hours:7,Attendance:83,Previous_Marks:74,Predicted_Marks:88.9},
+      {Student_ID:149,Name:"Anand Pillai",Study_Hours:4,Attendance:59,Previous_Marks:53,Predicted_Marks:45.7},
+      {Student_ID:150,Name:"Parvati Agarwal",Study_Hours:8,Attendance:91,Previous_Marks:82,Predicted_Marks:100},
+      {Student_ID:151,Name:"Gopal Dubey",Study_Hours:6,Attendance:78,Previous_Marks:71,Predicted_Marks:80.4},
+      {Student_ID:152,Name:"Chandra Kumari",Study_Hours:2,Attendance:47,Previous_Marks:41,Predicted_Marks:27.2},
+      {Student_ID:153,Name:"Balaji Tiwari",Study_Hours:10,Attendance:98,Previous_Marks:92,Predicted_Marks:100},
+      {Student_ID:154,Name:"Sujatha Bose",Study_Hours:5,Attendance:66,Previous_Marks:61,Predicted_Marks:60.3},
+      {Student_ID:155,Name:"Krishna Ranganathan",Study_Hours:7,Attendance:86,Previous_Marks:77,Predicted_Marks:91.2},
+      {Student_ID:156,Name:"Vijaya Menon",Study_Hours:3,Attendance:54,Previous_Marks:49,Predicted_Marks:38.7},
+      {Student_ID:157,Name:"Narayan Babu",Study_Hours:9,Attendance:94,Previous_Marks:88,Predicted_Marks:100},
+      {Student_ID:158,Name:"Pushpa Kulkarni",Study_Hours:4,Attendance:60,Previous_Marks:56,Predicted_Marks:48.8},
+      {Student_ID:159,Name:"Damodaran Nair",Study_Hours:8,Attendance:92,Previous_Marks:83,Predicted_Marks:100},
+      {Student_ID:160,Name:"Alamelu Iyer",Study_Hours:6,Attendance:79,Previous_Marks:70,Predicted_Marks:80.7},
+      {Student_ID:161,Name:"Subramanian Rao",Study_Hours:5,Attendance:71,Previous_Marks:65,Predicted_Marks:66.8},
+      {Student_ID:162,Name:"Rajalakshmi Verma",Study_Hours:7,Attendance:88,Previous_Marks:79,Predicted_Marks:93.4},
+      {Student_ID:163,Name:"Vishwanath Patel",Study_Hours:10,Attendance:97,Previous_Marks:91,Predicted_Marks:100},
+      {Student_ID:164,Name:"Mahalakshmi Reddy",Study_Hours:3,Attendance:50,Previous_Marks:44,Predicted_Marks:33.5},
+      {Student_ID:165,Name:"Chidambaram Sharma",Study_Hours:8,Attendance:90,Previous_Marks:81,Predicted_Marks:100},
+      {Student_ID:166,Name:"Andal Devi",Study_Hours:4,Attendance:57,Previous_Marks:51,Predicted_Marks:42.3},
+      {Student_ID:167,Name:"Sankaran Gupta",Study_Hours:9,Attendance:95,Previous_Marks:87,Predicted_Marks:100},
+      {Student_ID:168,Name:"Meenakshi Joshi",Study_Hours:6,Attendance:76,Previous_Marks:68,Predicted_Marks:78.8},
+      {Student_ID:169,Name:"Thyagarajan Mehta",Study_Hours:2,Attendance:46,Previous_Marks:39,Predicted_Marks:25.8},
+      {Student_ID:170,Name:"Bhuvaneshwari Nair",Study_Hours:7,Attendance:84,Previous_Marks:75,Predicted_Marks:89.7},
+      {Student_ID:171,Name:"Kalyanaraman Kumar",Study_Hours:5,Attendance:69,Previous_Marks:64,Predicted_Marks:63.7},
+      {Student_ID:172,Name:"Sivakami Das",Study_Hours:10,Attendance:99,Previous_Marks:94,Predicted_Marks:100},
+      {Student_ID:173,Name:"Jayaraman Rao",Study_Hours:8,Attendance:93,Previous_Marks:85,Predicted_Marks:100},
+      {Student_ID:174,Name:"Abhirami Reddy",Study_Hours:6,Attendance:80,Previous_Marks:73,Predicted_Marks:82.9},
+      {Student_ID:175,Name:"Seshaadri Chauhan",Study_Hours:4,Attendance:63,Previous_Marks:58,Predicted_Marks:50.4},
+      {Student_ID:176,Name:"Annapoorani Hegde",Study_Hours:9,Attendance:96,Previous_Marks:90,Predicted_Marks:100},
+      {Student_ID:177,Name:"Rajagopalan Pillai",Study_Hours:3,Attendance:52,Previous_Marks:47,Predicted_Marks:36.6},
+      {Student_ID:178,Name:"Lalitha Agarwal",Study_Hours:7,Attendance:87,Previous_Marks:78,Predicted_Marks:91.1},
+      {Student_ID:179,Name:"Ganapathy Dubey",Study_Hours:5,Attendance:70,Previous_Marks:66,Predicted_Marks:65.8},
+      {Student_ID:180,Name:"Sarojini Kumari",Study_Hours:8,Attendance:91,Previous_Marks:82,Predicted_Marks:100},
+      {Student_ID:181,Name:"Venkatachalam Tiwari",Study_Hours:10,Attendance:98,Previous_Marks:93,Predicted_Marks:100},
+      {Student_ID:182,Name:"Kamakshi Bose",Study_Hours:4,Attendance:58,Previous_Marks:52,Predicted_Marks:43.6},
+      {Student_ID:183,Name:"Parthasarathy Ranganathan",Study_Hours:6,Attendance:82,Previous_Marks:74,Predicted_Marks:85.2},
+      {Student_ID:184,Name:"Visalakshi Menon",Study_Hours:2,Attendance:44,Previous_Marks:38,Predicted_Marks:24.2},
+      {Student_ID:185,Name:"Ranganathan Babu",Study_Hours:9,Attendance:94,Previous_Marks:86,Predicted_Marks:100},
+      {Student_ID:186,Name:"Subbulakshmi Kulkarni",Study_Hours:7,Attendance:85,Previous_Marks:76,Predicted_Marks:89.5},
+      {Student_ID:187,Name:"Chakravarthy Nair",Study_Hours:5,Attendance:67,Previous_Marks:61,Predicted_Marks:61.1},
+      {Student_ID:188,Name:"Ahalya Iyer",Study_Hours:8,Attendance:92,Previous_Marks:84,Predicted_Marks:100},
+      {Student_ID:189,Name:"Dharmapal Rao",Study_Hours:3,Attendance:49,Previous_Marks:43,Predicted_Marks:32.2},
+      {Student_ID:190,Name:"Karpagam Verma",Study_Hours:10,Attendance:97,Previous_Marks:92,Predicted_Marks:100},
+      {Student_ID:191,Name:"Muthusamy Patel",Study_Hours:6,Attendance:81,Previous_Marks:72,Predicted_Marks:83.3},
+      {Student_ID:192,Name:"Leelavathi Reddy",Study_Hours:4,Attendance:62,Previous_Marks:57,Predicted_Marks:49.6},
+      {Student_ID:193,Name:"Sadagopan Sharma",Study_Hours:7,Attendance:88,Previous_Marks:79,Predicted_Marks:93.7},
+      {Student_ID:194,Name:"Chellamma Devi",Study_Hours:5,Attendance:73,Previous_Marks:67,Predicted_Marks:69.9},
+      {Student_ID:195,Name:"Panchapakesan Gupta",Study_Hours:9,Attendance:95,Previous_Marks:88,Predicted_Marks:100},
+      {Student_ID:196,Name:"Andavan Menon",Study_Hours:2,Attendance:43,Previous_Marks:37,Predicted_Marks:23.4},
+      {Student_ID:197,Name:"Swarnambal Kumar",Study_Hours:8,Attendance:90,Previous_Marks:80,Predicted_Marks:100},
+      {Student_ID:198,Name:"Kutralan Nair",Study_Hours:6,Attendance:78,Previous_Marks:70,Predicted_Marks:79.4},
+      {Student_ID:199,Name:"Paalakoodam Das",Study_Hours:4,Attendance:59,Previous_Marks:54,Predicted_Marks:44.7},
+      {Student_ID:200,Name:"Thiruvengadam Rao",Study_Hours:10,Attendance:99,Previous_Marks:95,Predicted_Marks:100}
+    ];
+
+    // ============================================================
+    // CORE FUNCTIONS (mirror the Python logic)
+    // ============================================================
+
+    /** Calculate predicted marks using the formula */
+    function calculatePredictedMarks(studyHours, attendance, previousMarks) {
+      let predicted = (studyHours * 5) + (attendance * 0.3) + (previousMarks * 0.5);
+      if (predicted > 100) predicted = 100;
+      if (predicted < 0) predicted = 0;
+      return Math.round(predicted * 10) / 10; // Round to 1 decimal
+    }
+
+    /** Get grade letter and remark */
+    function getGrade(marks) {
+      if (marks >= 90) return { letter: 'A', remark: 'Excellent', cls: 'grade-a' };
+      if (marks >= 75) return { letter: 'B', remark: 'Very Good', cls: 'grade-b' };
+      if (marks >= 60) return { letter: 'C', remark: 'Good', cls: 'grade-c' };
+      return { letter: 'D', remark: 'Needs Improvement', cls: 'grade-d' };
+    }
+
+    /** Get the next available Student ID */
+    function getNextId() {
+      if (students.length === 0) return 201;
+      return Math.max(...students.map(s => s.Student_ID)) + 1;
+    }
+
+    /** Update the header record count */
+    function updateHeaderCount() {
+      document.getElementById('headerCount').textContent = students.length + ' records';
+    }
+
+    // ============================================================
+    // TOAST NOTIFICATIONS
+    // ============================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      const icons = { success: 'check-circle', error: 'alert-circle', info: 'info' };
+      toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" style="width:18px;height:18px;flex-shrink:0;"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+      setTimeout(() => {
+        toast.classList.add('removing');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // ============================================================
+    // NAVIGATION: Switch between sections
+    // ============================================================
+    function switchSection(name) {
+      // Deactivate all nav pills and sections
+      document.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.section-panel').forEach(s => s.classList.remove('active'));
+
+      // Activate selected
+      document.querySelector(`.nav-pill[data-section="${name}"]`).classList.add('active');
+      document.getElementById(`section-${name}`).classList.add('active');
+
+      // Trigger section-specific rendering
+      if (name === 'view') renderViewTable();
+      if (name === 'charts') renderCharts();
+      if (name === 'stats') renderStatistics();
+      if (name === 'predict') updatePrediction();
+    }
+
+    // ============================================================
+    // ADD STUDENT
+    // ============================================================
+    function handleAddStudent(e) {
+      e.preventDefault();
+      let valid = true;
+
+      // Validate name
+      const nameEl = document.getElementById('addName');
+      const nameErr = document.getElementById('addNameErr');
+      if (!nameEl.value.trim()) {
+        nameEl.classList.add('error'); nameErr.classList.add('show'); valid = false;
+      } else {
+        nameEl.classList.remove('error'); nameErr.classList.remove('show');
+      }
+
+      // Validate study hours
+      const hoursEl = document.getElementById('addHours');
+      const hoursErr = document.getElementById('addHoursErr');
+      const hours = parseFloat(hoursEl.value);
+      if (isNaN(hours) || hours < 0 || hours > 20) {
+        hoursEl.classList.add('error'); hoursErr.classList.add('show'); valid = false;
+      } else {
+        hoursEl.classList.remove('error'); hoursErr.classList.remove('show');
+      }
+
+      // Validate attendance
+      const attEl = document.getElementById('addAttendance');
+      const attErr = document.getElementById('addAttendanceErr');
+      const att = parseFloat(attEl.value);
+      if (isNaN(att) || att < 0 || att > 100) {
+        attEl.classList.add('error'); attErr.classList.add('show'); valid = false;
+      } else {
+        attEl.classList.remove('error'); attErr.classList.remove('show');
+      }
+
+      // Validate previous marks
+      const prevEl = document.getElementById('addPrevMarks');
+      const prevErr = document.getElementById('addPrevMarksErr');
+      const prev = parseFloat(prevEl.value);
+      if (isNaN(prev) || prev < 0 || prev > 100) {
+        prevEl.classList.add('error'); prevErr.classList.add('show'); valid = false;
+      } else {
+        prevEl.classList.remove('error'); prevErr.classList.remove('show');
+      }
+
+      if (!valid) return false;
+
+      // Create new student
+      const predicted = calculatePredictedMarks(hours, att, prev);
+      const newStudent = {
+        Student_ID: getNextId(),
+        Name: nameEl.value.trim(),
+        Study_Hours: hours,
+        Attendance: att,
+        Previous_Marks: prev,
+        Predicted_Marks: predicted
+      };
+      students.push(newStudent);
+      updateHeaderCount();
+      clearAddForm();
+
+      const grade = getGrade(predicted);
+      showToast(`${newStudent.Name} added — Predicted: ${predicted} (${grade.letter})`, 'success');
+      return false;
+    }
+
+    function clearAddForm() {
+      document.getElementById('addForm').reset();
+      document.querySelectorAll('#addForm .input-field').forEach(el => el.classList.remove('error'));
+      document.querySelectorAll('#addForm .field-error').forEach(el => el.classList.remove('show'));
+    }
+
+    // ============================================================
+    // VIEW ALL STUDENTS
+    // ============================================================
+    function renderViewTable() {
+      const filter = document.getElementById('viewFilter').value;
+      let data = students;
+      if (filter !== 'all') {
+        data = students.filter(s => getGrade(s.Predicted_Marks).letter === filter);
+      }
+
+      const wrap = document.getElementById('viewTableWrap');
+      if (data.length === 0) {
+        wrap.innerHTML = `<div style="padding:48px;text-align:center;color:var(--fg-muted);font-size:14px;">No records found.</div>`;
+        return;
+      }
+
+      let html = `<table class="data-table">
+        <thead><tr>
+          <th>ID</th><th>Name</th><th>Hours</th><th>Att %</th><th>Prev</th><th>Predicted</th><th>Grade</th><th>Actions</th>
+        </tr></thead><tbody>`;
+
+      data.forEach(s => {
+        const g = getGrade(s.Predicted_Marks);
+        html += `<tr>
+          <td style="font-weight:600; color:var(--fg-muted);">${s.Student_ID}</td>
+          <td style="font-weight:500;">${s.Name}</td>
+          <td>${s.Study_Hours}</td>
+          <td>${s.Attendance}%</td>
+          <td>${s.Previous_Marks}</td>
+          <td style="font-weight:700; color:var(--accent);">${s.Predicted_Marks}</td>
+          <td><span class="grade-badge ${g.cls}">${g.letter}</span></td>
+          <td>
+            <button class="action-btn" onclick="openEditModal(${s.Student_ID})" title="Edit">
+              <i data-lucide="pencil" style="width:13px;height:13px;"></i>
+            </button>
+            <button class="action-btn del" onclick="confirmDelete(${s.Student_ID},'${s.Name.replace(/'/g,"\\'")}')" title="Delete">
+              <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+            </button>
+          </td>
+        </tr>`;
+      });
+
+      html += `</tbody></table>`;
+      wrap.innerHTML = html;
+      lucide.createIcons({ nodes: [wrap] });
+    }
+
+    // ============================================================
+    // SEARCH STUDENT
+    // ============================================================
+    function handleSearch() {
+      const idEl = document.getElementById('searchId');
+      const errEl = document.getElementById('searchIdErr');
+      const id = parseInt(idEl.value);
+
+      if (isNaN(id)) {
+        idEl.classList.add('error'); errEl.classList.add('show'); return;
+      }
+      idEl.classList.remove('error'); errEl.classList.remove('show');
+
+      const s = students.find(st => st.Student_ID === id);
+      const container = document.getElementById('searchResult');
+
+      if (!s) {
+        container.innerHTML = `
+          <div class="card flex flex-col items-center justify-center py-16" style="border-color:var(--danger); border-style:dashed;">
+            <i data-lucide="user-x" style="width:48px;height:48px;color:var(--danger); opacity:0.6;"></i>
+            <p class="mt-4 text-sm" style="color:var(--danger);">No student found with ID: ${id}</p>
+          </div>`;
+        lucide.createIcons({ nodes: [container] });
+        return;
+      }
+
+      const g = getGrade(s.Predicted_Marks);
+      container.innerHTML = `
+        <div class="card">
+          <div class="flex items-start justify-between mb-5">
+            <div>
+              <h3 class="font-display text-lg font-bold" style="color:var(--fg);">${s.Name}</h3>
+              <p class="text-sm" style="color:var(--fg-muted);">Student ID: ${s.Student_ID}</p>
+            </div>
+            <span class="grade-badge ${g.cls}" style="font-size:14px; padding:6px 16px;">${g.letter} — ${g.remark}</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <div style="background:var(--bg); border-radius:12px; padding:16px; text-align:center;">
+              <div class="text-xs font-semibold mb-1" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.05em;">Study Hours</div>
+              <div class="font-display text-2xl font-bold" style="color:var(--fg);">${s.Study_Hours}</div>
+            </div>
+            <div style="background:var(--bg); border-radius:12px; padding:16px; text-align:center;">
+              <div class="text-xs font-semibold mb-1" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.05em;">Attendance</div>
+              <div class="font-display text-2xl font-bold" style="color:var(--fg);">${s.Attendance}%</div>
+            </div>
+            <div style="background:var(--bg); border-radius:12px; padding:16px; text-align:center;">
+              <div class="text-xs font-semibold mb-1" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.05em;">Previous Marks</div>
+              <div class="font-display text-2xl font-bold" style="color:var(--fg);">${s.Previous_Marks}</div>
+            </div>
+            <div style="background:var(--bg); border-radius:12px; padding:16px; text-align:center;">
+              <div class="text-xs font-semibold mb-1" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.05em;">Predicted</div>
+              <div class="font-display text-2xl font-bold" style="color:var(--accent);">${s.Predicted_Marks}</div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <button class="btn btn-secondary" onclick="openEditModal(${s.Student_ID})">
+              <i data-lucide="pencil" style="width:15px;height:15px;"></i> Edit
+            </button>
+            <button class="btn btn-danger" onclick="confirmDelete(${s.Student_ID},'${s.Name.replace(/'/g,"\\'")}')">
+              <i data-lucide="trash-2" style="width:15px;height:15px;"></i> Delete
+            </button>
+          </div>
+        </div>`;
+      lucide.createIcons({ nodes: [container] });
+    }
+
+    // Allow Enter key to trigger search
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('searchId').addEventListener('keydown', e => {
+        if (e.key === 'Enter') handleSearch();
+      });
+    });
+
+    // ============================================================
+    // EDIT STUDENT (Modal)
+    // ============================================================
+    function openEditModal(id) {
+      const s = students.find(st => st.Student_ID === id);
+      if (!s) return;
+
+      const modal = document.getElementById('deleteModal');
+      modal.style.display = 'block';
+      modal.innerHTML = `
+        <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+          <div class="modal-box">
+            <h3 class="font-display text-lg font-bold mb-1" style="color:var(--fg);">Edit Student</h3>
+            <p class="text-sm mb-5" style="color:var(--fg-muted);">ID: ${s.Student_ID} — Leave blank to keep current value</p>
+            <div class="field-group">
+              <label class="field-label">Name</label>
+              <input type="text" id="editName" class="input-field" value="${s.Name}" />
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div class="field-group">
+                <label class="field-label">Hours</label>
+                <input type="number" id="editHours" class="input-field" value="${s.Study_Hours}" min="0" max="20" step="0.1" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Attendance</label>
+                <input type="number" id="editAtt" class="input-field" value="${s.Attendance}" min="0" max="100" step="0.1" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Prev Marks</label>
+                <input type="number" id="editPrev" class="input-field" value="${s.Previous_Marks}" min="0" max="100" step="0.1" />
+              </div>
+            </div>
+            <div class="flex gap-3 mt-2">
+              <button class="btn btn-primary flex-1" onclick="saveEdit(${s.Student_ID})">
+                <i data-lucide="check" style="width:16px;height:16px;"></i> Save Changes
+              </button>
+              <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+            </div>
+          </div>
+        </div>`;
+      lucide.createIcons({ nodes: [modal] });
+    }
+
+    function saveEdit(id) {
+      const s = students.find(st => st.Student_ID === id);
+      if (!s) return;
+
+      const name = document.getElementById('editName').value.trim();
+      const hours = parseFloat(document.getElementById('editHours').value);
+      const att = parseFloat(document.getElementById('editAtt').value);
+      const prev = parseFloat(document.getElementById('editPrev').value);
+
+      if (!name) { showToast('Name cannot be empty', 'error'); return; }
+      if (isNaN(hours) || hours < 0 || hours > 20) { showToast('Hours must be 0–20', 'error'); return; }
+      if (isNaN(att) || att < 0 || att > 100) { showToast('Attendance must be 0–100', 'error'); return; }
+      if (isNaN(prev) || prev < 0 || prev > 100) { showToast('Previous marks must be 0–100', 'error'); return; }
+
+      s.Name = name;
+      s.Study_Hours = hours;
+      s.Attendance = att;
+      s.Previous_Marks = prev;
+      s.Predicted_Marks = calculatePredictedMarks(hours, att, prev);
+
+      closeModal();
+      updateHeaderCount();
+      renderViewTable();
+      const g = getGrade(s.Predicted_Marks);
+      showToast(`${s.Name} updated — Predicted: ${s.Predicted_Marks} (${g.letter})`, 'success');
+    }
+
+    // ============================================================
+    // DELETE STUDENT (Modal confirmation)
+    // ============================================================
+    function confirmDelete(id, name) {
+      const modal = document.getElementById('deleteModal');
+      modal.style.display = 'block';
+      modal.innerHTML = `
+        <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+          <div class="modal-box" style="text-align:center;">
+            <div style="width:56px;height:56px;border-radius:50%;background:var(--danger-dim);margin:0 auto 16px;" class="flex items-center justify-center">
+              <i data-lucide="alert-triangle" style="width:28px;height:28px;color:var(--danger);"></i>
+            </div>
+            <h3 class="font-display text-lg font-bold mb-2" style="color:var(--fg);">Delete Student?</h3>
+            <p class="text-sm mb-6" style="color:var(--fg-muted);">You are about to permanently delete <strong style="color:var(--fg);">${name}</strong> (ID: ${id}). This cannot be undone.</p>
+            <div class="flex gap-3 justify-center">
+              <button class="btn btn-danger" onclick="executeDelete(${id},'${name.replace(/'/g,"\\'")}')">
+                <i data-lucide="trash-2" style="width:16px;height:16px;"></i> Yes, Delete
+              </button>
+              <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+            </div>
+          </div>
+        </div>`;
+      lucide.createIcons({ nodes: [modal] });
+    }
+
+    function executeDelete(id, name) {
+      students = students.filter(s => s.Student_ID !== id);
+      closeModal();
+      updateHeaderCount();
+      renderViewTable();
+      showToast(`${name} has been deleted`, 'error');
+    }
+
+    function closeModal() {
+      document.getElementById('deleteModal').style.display = 'none';
+      document.getElementById('deleteModal').innerHTML = '';
+    }
+
+    // ============================================================
+    // QUICK PREDICTION (with live sliders)
+    // ============================================================
+    function updatePredSlider(field, value) {
+      document.getElementById(`pred${field}Val`).textContent = value;
+      updatePrediction();
+    }
+
+    function updatePrediction() {
+      const hours = parseFloat(document.getElementById('predHours').value);
+      const att = parseFloat(document.getElementById('predAttendance').value);
+      const prev = parseFloat(document.getElementById('predPrevMarks').value);
+
+      const hoursContrib = hours * 5;
+      const attContrib = att * 0.3;
+      const prevContrib = prev * 0.5;
+      const raw = hoursContrib + attContrib + prevContrib;
+      const predicted = calculatePredictedMarks(hours, att, prev);
+      const g = getGrade(predicted);
+      const capped = raw > 100;
+
+      document.getElementById('predictOutput').innerHTML = `
+        <div class="prediction-hero mb-6">
+          <p class="text-sm font-semibold mb-2" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.08em;">Predicted Marks</p>
+          <div class="prediction-score">${predicted}</div>
+          <div class="mt-3">
+            <span class="grade-badge ${g.cls}" style="font-size:14px; padding:6px 18px;">${g.letter} — ${g.remark}</span>
+          </div>
+          ${capped ? '<p class="text-xs mt-3" style="color:var(--warning);">Capped from ' + raw.toFixed(1) + ' to 100</p>' : ''}
+        </div>
+        <div class="card">
+          <h3 class="font-display text-sm font-bold mb-4" style="color:var(--fg-muted); letter-spacing:0.05em; text-transform:uppercase;">Formula Breakdown</h3>
+          <div class="formula-line">
+            <span style="color:var(--fg-muted);">Study Hours × 5</span>
+            <span style="color:var(--fg);">${hours} × 5 = <strong>${hoursContrib.toFixed(1)}</strong></span>
+          </div>
+          <div class="formula-line">
+            <span style="color:var(--fg-muted);">Attendance × 0.3</span>
+            <span style="color:var(--fg);">${att} × 0.3 = <strong>${attContrib.toFixed(1)}</strong></span>
+          </div>
+          <div class="formula-line">
+            <span style="color:var(--fg-muted);">Previous Marks × 0.5</span>
+            <span style="color:var(--fg);">${prev} × 0.5 = <strong>${prevContrib.toFixed(1)}</strong></span>
+          </div>
+          <div class="formula-line" style="border-top:2px solid var(--border); margin-top:8px; padding-top:14px;">
+            <span style="color:var(--fg); font-weight:700;">Raw Total</span>
+            <span style="color:var(--accent); font-weight:700;">${raw.toFixed(1)}</span>
+          </div>
+          <div class="formula-line">
+            <span style="color:var(--fg); font-weight:700;">Final (capped at 100)</span>
+            <span style="color:var(--accent); font-weight:700; font-size:18px;">${predicted}</span>
+          </div>
+        </div>`;
+    }
+
+    // ============================================================
+    // CHARTS (Chart.js scatter plots)
+    // ============================================================
+    let chartInstances = [null, null, null];
+
+    function renderCharts() {
+      const colors = students.map(s => {
+        const g = getGrade(s.Predicted_Marks);
+        if (g.letter === 'A') return 'rgba(200,245,66,0.7)';
+        if (g.letter === 'B') return 'rgba(66,245,167,0.7)';
+        if (g.letter === 'C') return 'rgba(245,200,66,0.7)';
+        return 'rgba(245,66,78,0.7)';
+      });
+
+      const commonOptions = {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e211e',
+            borderColor: '#2a2d2a',
+            borderWidth: 1,
+            titleColor: '#e8ece8',
+            bodyColor: '#8a918a',
+            cornerRadius: 8,
+            padding: 12
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(42,45,42,0.6)' },
+            ticks: { color: '#8a918a', font: { size: 11 } },
+            title: { color: '#8a918a', font: { size: 12, weight: '600' } }
+          },
+          y: {
+            min: 0, max: 105,
+            grid: { color: 'rgba(42,45,42,0.6)' },
+            ticks: { color: '#8a918a', font: { size: 11 } },
+            title: { display: true, text: 'Predicted Marks', color: '#8a918a', font: { size: 12, weight: '600' } }
+          }
+        }
+      };
+
+      const datasets = [
+        {
+          label: 'Hours vs Marks',
+          data: students.map(s => ({ x: s.Study_Hours, y: s.Predicted_Marks, name: s.Name })),
+          backgroundColor: colors,
+          borderColor: colors.map(c => c.replace('0.7', '1')),
+          borderWidth: 1
+        },
+        {
+          label: 'Attendance vs Marks',
+          data: students.map(s => ({ x: s.Attendance, y: s.Predicted_Marks, name: s.Name })),
+          backgroundColor: colors,
+          borderColor: colors.map(c => c.replace('0.7', '1')),
+          borderWidth: 1
+        },
+        {
+          label: 'Previous vs Marks',
+          data: students.map(s => ({ x: s.Previous_Marks, y: s.Predicted_Marks, name: s.Name })),
+          backgroundColor: colors,
+          borderColor: colors.map(c => c.replace('0.7', '1')),
+          borderWidth: 1
+        }
+      ];
+
+      const xTitles = ['Study Hours per Day', 'Attendance Percentage', 'Previous Exam Marks'];
+      const canvasIds = ['chart1', 'chart2', 'chart3'];
+
+      datasets.forEach((ds, i) => {
+        if (chartInstances[i]) chartInstances[i].destroy();
+        const opts = JSON.parse(JSON.stringify(commonOptions));
+        opts.scales.x.title.text = xTitles[i];
+        chartInstances[i] = new Chart(document.getElementById(canvasIds[i]), {
+          type: 'scatter',
+          data: { datasets: [ds] },
+          options: opts
+        });
+      });
+    }
+
+    // ============================================================
+    // STATISTICS DASHBOARD
+    // ============================================================
+    function renderStatistics() {
+      const n = students.length;
+      if (n === 0) return;
+
+      const avgPred = (students.reduce((a, s) => a + s.Predicted_Marks, 0) / n).toFixed(1);
+      const maxPred = Math.max(...students.map(s => s.Predicted_Marks));
+      const minPred = Math.min(...students.map(s => s.Predicted_Marks));
+      const avgHours = (students.reduce((a, s) => a + s.Study_Hours, 0) / n).toFixed(1);
+      const avgAtt = (students.reduce((a, s) => a + s.Attendance, 0) / n).toFixed(1);
+      const avgPrev = (students.reduce((a, s) => a + s.Previous_Marks, 0) / n).toFixed(1);
+
+      // Grade counts
+      const gradeCounts = { A: 0, B: 0, C: 0, D: 0 };
+      students.forEach(s => gradeCounts[getGrade(s.Predicted_Marks).letter]++);
+
+      // Stat cards
+      document.getElementById('statCards').innerHTML = `
+        <div class="stat-card">
+          <div class="text-xs font-semibold mb-2" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.05em;">Total Students</div>
+          <div class="font-display text-3xl font-bold" style="color:var(--fg);">${n}</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-xs font-semibold mb-2" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.05em;">Avg Predicted</div>
+          <div class="font-display text-3xl font-bold" style="color:var(--accent);">${avgPred}</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-xs font-semibold mb-2" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.05em;">Highest</div>
+          <div class="font-display text-3xl font-bold" style="color:var(--success);">${maxPred}</div>
+        </div>
+        <div class="stat-card">
+          <div class="text-xs font-semibold mb-2" style="color:var(--fg-muted); text-transform:uppercase; letter-spacing:0.05em;">Lowest</div>
+          <div class="font-display text-3xl font-bold" style="color:var(--danger);">${minPred}</div>
+        </div>`;
+
+      // Grade distribution bars
+      const gradeInfo = [
+        { letter: 'A', label: 'Excellent', count: gradeCounts.A, cls: 'grade-a', color: 'var(--grade-a)' },
+        { letter: 'B', label: 'Very Good', count: gradeCounts.B, cls: 'grade-b', color: 'var(--grade-b)' },
+        { letter: 'C', label: 'Good', count: gradeCounts.C, cls: 'grade-c', color: 'var(--grade-c)' },
+        { letter: 'D', label: 'Needs Improvement', count: gradeCounts.D, cls: 'grade-d', color: 'var(--grade-d)' },
+      ];
+
+      document.getElementById('gradeDistribution').innerHTML = gradeInfo.map(g => {
+        const pct = n > 0 ? ((g.count / n) * 100).toFixed(1) : 0;
+        return `
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-3">
+                <span class="grade-badge ${g.cls}">${g.letter}</span>
+                <span class="text-sm" style="color:var(--fg-muted);">${g.label}</span>
+              </div>
+              <div class="text-sm font-semibold" style="color:var(--fg);">${g.count} <span style="color:var(--fg-muted); font-weight:400;">(${pct}%)</span></div>
+            </div>
+            <div class="grade-bar-track">
+              <div class="grade-bar-fill" style="width:${pct}%; background:${g.color};"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Add averages below distribution
+      document.getElementById('gradeDistribution').innerHTML += `
+        <div style="border-top:1px solid var(--border); padding-top:16px; margin-top:8px;">
+          <div class="flex justify-between text-sm mb-2"><span style="color:var(--fg-muted);">Avg Study Hours</span><span style="color:var(--fg); font-weight:600;">${avgHours} hrs/day</span></div>
+          <div class="flex justify-between text-sm mb-2"><span style="color:var(--fg-muted);">Avg Attendance</span><span style="color:var(--fg); font-weight:600;">${avgAtt}%</span></div>
+          <div class="flex justify-between text-sm"><span style="color:var(--fg-muted);">Avg Previous Marks</span><span style="color:var(--fg); font-weight:600;">${avgPrev}</span></div>
+        </div>`;
+
+      // Top 5 performers
+      const sorted = [...students].sort((a, b) => b.Predicted_Marks - a.Predicted_Marks).slice(0, 5);
+      document.getElementById('topPerformers').innerHTML = sorted.map((s, i) => {
+        const g = getGrade(s.Predicted_Marks);
+        const rankColors = ['var(--accent)', 'var(--success)', 'var(--warning)', 'var(--fg-muted)', 'var(--fg-muted)'];
+        return `
+          <div class="flex items-center gap-4" style="padding:12px; background:var(--bg); border-radius:12px;">
+            <div class="font-display text-lg font-bold" style="color:${rankColors[i]}; width:28px; text-align:center;">${i + 1}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-sm truncate" style="color:var(--fg);">${s.Name}</div>
+              <div class="text-xs" style="color:var(--fg-muted);">ID: ${s.Student_ID}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-display font-bold" style="color:var(--accent);">${s.Predicted_Marks}</div>
+              <span class="grade-badge ${g.cls}" style="font-size:10px; padding:2px 8px;">${g.letter}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // ============================================================
+    // EXPORT TO CSV
+    // ============================================================
+    function exportCSV() {
+      const headers = ['Student_ID', 'Name', 'Study_Hours', 'Attendance', 'Previous_Marks', 'Predicted_Marks'];
+      const rows = students.map(s => [s.Student_ID, `"${s.Name}"`, s.Study_Hours, s.Attendance, s.Previous_Marks, s.Predicted_Marks]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'student_data.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV file downloaded successfully', 'info');
+    }
+
+    // ============================================================
+    // INITIALIZATION
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Initialize Lucide icons
+      lucide.createIcons();
+
+      // Update header count
+      updateHeaderCount();
+
+      // Render initial prediction
+      updatePrediction();
+    });
+  </script>
+</body>
+</html>
